@@ -144,8 +144,25 @@ with tabs[4]:
 
 # ---------- 6 ----------
 with tabs[5]:
-    st.subheader("Downloadable reports")
-    st.download_button("Flagged transactions (CSV)", scored[scored.is_flagged].drop(columns=["month"]).to_csv(index=False).encode(), "flagged_transactions.csv", "text/csv")
-    st.download_button("Audit priority (CSV)", scores.to_csv(index=False).encode(), "audit_priority.csv", "text/csv")
-    st.download_button("Forecast (CSV)", fc.to_csv().encode(), "forecast.csv", "text/csv")
-    st.download_button("Summary report (HTML)", build_report_html(df, scored, metrics, scores, fc, fm).encode(), "summary_report.html", "text/html")
+    st.subheader("Summary report (shown here; downloads are optional)")
+    st.markdown(f"**Data:** {len(df):,} transactions, {df.weight_kg.sum():,.1f} kg total weight, {df.member_id.nunique()} member codes, "
+                f"{df['date'].min():%b %d, %Y} to {df['date'].max():%b %d, %Y}.")
+    st.markdown(f"**Anomaly detection:** {int(scored.is_flagged.sum())} transactions flagged ({scored.is_flagged.mean():.1%}).")
+    if metrics:
+        st.markdown(f"Against the synthetic labels: precision {metrics['precision']:.2f}, recall {metrics['recall']:.2f}, F1 {metrics['f1']:.2f}.")
+    st.markdown("**Audit priority by barangay**")
+    show_df(scores.round(2))
+    st.markdown(f"**Forecast of waste volume, {ftype} (kg)**")
+    show_df(plan.round(1))
+    if fm:
+        st.markdown(f"Holdout test ({fm['holdout_months']} months): model MAPE {fm['model_mape']:.1f}% vs seasonal-naive {fm['naive_mape']:.1f}%.")
+    st.markdown("**Flagged transactions for staff review (first 20)**")
+    show_df(scored[scored.is_flagged].sort_values("anomaly_score", ascending=False)
+            [["transaction_id", "date", "barangay", "member_id", "waste_type", "weight_kg", "points_awarded", "anomaly_score", "reason"]].head(20).round(2))
+    st.caption("Flagged transactions are for review by staff, not proof of fraud.")
+    st.subheader("Downloads (optional)")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.download_button("Flagged transactions (CSV)", scored[scored.is_flagged].drop(columns=["month"]).to_csv(index=False).encode(), "flagged_transactions.csv", "text/csv")
+    c2.download_button("Audit priority (CSV)", scores.to_csv(index=False).encode(), "audit_priority.csv", "text/csv")
+    c3.download_button("Forecast (CSV)", fc.to_csv().encode(), "forecast.csv", "text/csv")
+    c4.download_button("Summary report (HTML)", build_report_html(df, scored, metrics, scores, fc, fm).encode(), "summary_report.html", "text/html")
