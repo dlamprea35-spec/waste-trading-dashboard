@@ -20,6 +20,8 @@ st.caption("Bunawan, Agusan del Sur | Fraud Prevention (Anomaly Detection) and W
 st.warning("PROTOTYPE: this dashboard uses SYNTHETIC sample data, not real Bunawan records. "
            "Results are shown only to demonstrate the system design, not as findings.")
 
+ACTION_COLORS = {"Priority audit of flagged transactions": "#d62728", "Spot-check flagged transactions": "#ff9f1c", "Routine monitoring": "#1f77b4"}
+
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "waste_transactions_synthetic.csv")
 
 
@@ -89,7 +91,7 @@ with tabs[1]:
         c[2].metric("F1 vs synthetic labels", f"{metrics['f1']:.2f}")
         st.caption(f"Precision {metrics['precision']:.2f} | Recall {metrics['recall']:.2f} | TP {metrics['tp']} FP {metrics['fp']} FN {metrics['fn']}. "
                    "These labels exist only in the synthetic data. With real data, flagged items are reviewed by staff; there are no ground-truth labels.")
-    st.plotly_chart(px.histogram(scored, x="anomaly_score", color="is_flagged", nbins=40, title="Anomaly score distribution"), use_container_width=True)
+    st.plotly_chart(px.histogram(scored, x="anomaly_score", color="is_flagged", nbins=40, color_discrete_map={False: "#1f77b4", True: "#d62728"}, title="Anomaly score distribution"), use_container_width=True)
     st.subheader("Waste volume forecasting")
     ftype = st.selectbox("Waste type to forecast", ["All"] + sorted(df_all.waste_type.unique()))
     hz = st.slider("Months ahead", 3, 12, 6)
@@ -132,7 +134,7 @@ with tabs[4]:
     st.subheader("Audit priority by barangay")
     st.caption("Score = 50% flag rate + 30% share of flagged points + 20% share of members flagged 2+ times. Above 0.65: priority audit. 0.35 to 0.65: spot-check. 0.35 or less: routine monitoring.")
     show_df(scores.round(2))
-    st.plotly_chart(px.bar(scores, x="barangay", y="audit_score", color="action", title="Audit score by barangay").update_yaxes(rangemode="tozero"), use_container_width=True)
+    st.plotly_chart(px.bar(scores, x="barangay", y="audit_score", color="action", color_discrete_map=ACTION_COLORS, title="Audit score by barangay").update_yaxes(rangemode="tozero"), use_container_width=True)
     st.subheader("Collection and storage planning")
     plan = capacity_plan(fc)
     st.write("Months marked as peak are more than 10% above the forecast average.")
